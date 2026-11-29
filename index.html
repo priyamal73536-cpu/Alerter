@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ALERTER</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('alerter-theme')||'dark'}catch(e){}</script>
+<link rel="stylesheet" href="/style.css">
+</head><body>
+<header class="bar">
+  <div class="brand">▲ ALERTER</div>
+  <nav>
+    <button class="btn ghost" id="b-how">How it works</button>
+    <button class="icon" id="b-theme" aria-label="Toggle theme" title="Toggle theme">◐</button>
+    <button class="avatar" id="avatar" aria-label="Settings" title="Settings"></button>
+  </nav>
+</header>
+
+<main>
+  <div class="head">
+    <div><h2 id="lc-title"></h2><div class="dots" id="dots"></div></div>
+    <div class="tools">
+      <button class="btn" id="b-ss">Upload SS</button>
+      <button class="btn primary" id="b-new">+ New Lifecycle</button>
+      <input type="file" id="ss-file" accept="image/*" hidden>
+    </div>
+  </div>
+  <div id="stepper" class="stepper"></div>
+  <div class="track"><div id="fill" class="fill"></div></div>
+  <section id="card" class="card"></section>
+  <div class="center"><button id="send" class="btn primary lg">Send Current Status</button></div>
+</main>
+
+<div id="toast" class="toast"></div>
+<aside id="pv" class="pv"></aside>
+<div id="drop" class="drop">Drop a screenshot to extract its dates</div>
+
+<!-- How it works -->
+<div class="modal" id="m-how"><div class="sheet wide">
+  <div class="sh-head"><h3>How ALERTER works</h3><button class="icon" data-close>✕</button></div>
+  <div class="grid4">
+    <div class="gc"><i>1</i><h4>Upload SS or add a goal</h4><p>Drop a screenshot (licence slip, admit card, ticket, receipt) and AI pulls out the dates. Or enter the steps yourself.</p></div>
+    <div class="gc"><i>2</i><h4>Day-by-day smooth engine</h4><p>Progress is real calendar math between the previous and next milestone, so the bar moves a little every day instead of jumping.</p></div>
+    <div class="gc"><i>3</i><h4>Autonomous pre-alerts & chimes</h4><p>A chime and a card pulse fire before each date and again on the exact day. Mute any time.</p></div>
+    <div class="gc"><i>4</i><h4>Auto-progression & dispatch</h4><p>Finished steps hand over to the next one automatically, and formatted alert cards go to your WhatsApp / Telegram webhook.</p></div>
+  </div>
+</div></div>
+
+<!-- 4 Designed Alert Cards Gallery (Accessible from DP Drawer) -->
+<div class="modal" id="m-cards"><div class="sheet wide">
+  <div class="sh-head"><h3>4 Designed Alert Cards · Live Preview</h3><button class="icon" data-close>✕</button></div>
+  <p class="hint" style="margin:0 0 12px">Click <b>Test Fire</b> on any card to hear the chime, preview its payload, and copy it for WhatsApp/Telegram.</p>
+  <div class="grid4" id="cards-gallery"></div>
+</div></div>
+
+<!-- Lifecycle editor -->
+<div class="modal" id="m-edit"><div class="sheet wide">
+  <div class="sh-head"><h3 id="e-head">New lifecycle</h3><button class="icon" data-close>✕</button></div>
+  <p class="note" id="e-note" hidden></p>
+  <div style="display:flex;gap:6px;margin-bottom:10px">
+  <input id="e-prompt" placeholder="Type goal in 1 line (e.g. IGNOU BCA exam from 15 Dec 2026)…" style="flex:1">
+  <button type="button" class="btn primary sm" id="e-ai">✨ AI Auto-Fill</button>
+</div>
+  <div class="two"><label>Title<input id="e-title" placeholder="Driving License"></label>
+    <label>Start date<input id="e-start" type="date"></label></div>
+  <label>Pre-alert days (comma separated)<input id="e-pre" value="2,1"></label>
+  <div class="lbl">Steps</div><div id="e-rows"></div>
+  <div class="foot"><button class="btn ghost" id="e-add">+ Add step</button><button class="btn primary" id="e-save">Create lifecycle</button></div>
+</div></div>
+
+<!-- Settings & API vault -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+  <div class="sh-head"><h3>Settings & API vault</h3><button class="icon" data-close>✕</button></div>
+  <div class="dsec">Profile</div>
+  <div class="prof"><div class="avatar big" id="d-av"></div>
+    <div><input id="d-name" placeholder="Your name"><button class="btn ghost sm" id="d-dpb">Upload photo</button><input type="file" id="dp-file" accept="image/*" hidden></div></div>
+
+  <div class="dsec">Alert Cards</div>
+  <button class="btn" id="d-cards" style="width:100%;margin-top:6px;text-align:left;display:flex;justify-content:space-between;align-items:center">
+    <span>View & Test 4 Alert Cards</span><span>→</span>
+  </button>
+
+  <div class="dsec">AI engine (BYOK)</div>
+  <label>Mode<select id="d-mode"><option value="hybrid">Hybrid AI (Gemini + Groq)</option><option value="offline">100% Offline Rule Engine</option></select></label>
+  <label>Gemini API key <small>(screenshot OCR · gemini-2.5-flash)</small><input id="d-gem" type="password" autocomplete="off"></label>
+  <label>Groq API key <small>(plan refinement & alert drafts · llama-3.3-70b)</small><input id="d-groq" type="password" autocomplete="off"></label>
+  <p class="hint">Bring Your Own Key: stored safely in backend config.json (never leaked to GitHub). Without keys, the Offline Rule Engine runs everything seamlessly.</p>
+
+  <div class="dsec">Delivery</div>
+  <label>Webhook URL <small>(WhatsApp / Telegram / Make bridge)</small><input id="d-hook" placeholder="https://..."></label>
+  <label>Days an unacknowledged step stays overdue<input id="d-grace" type="number" min="0"></label>
+  <div class="foot l"><button class="btn primary" id="d-save">Save settings</button><button class="btn ghost" id="d-clear">Clear keys</button></div>
+
+  <div class="dsec">Simulate date <small>(testing)</small></div>
+  <div class="row"><input id="sim" type="date"><button class="btn" id="sim-1">+1 Day</button><button class="btn ghost" id="sim-reset">Real date</button></div>
+  <button class="btn ghost sm" id="d-reset-sample" style="margin-top:10px">Reset sample lifecycles</button>
+</aside>
+<script src="/app.js"></script></body></html>
