@@ -461,38 +461,45 @@ addEventListener('drop', e => { e.preventDefault(); dc = 0; $('#drop').classList
 
 load(); paintAvatar(); tick(); setInterval(tick, 30000);
 
-/* ---------- Mobile Touch Swipe Gestures (Lifecycles & Drawer) ---------- */
-let touchStartX = 0, touchStartY = 0;
+/* ---------- Bulletproof Mobile Swipe (Lifecycles & Drawer) ---------- */
+(function initSwipe() {
+  let sx = 0, sy = 0, active = false;
 
-document.addEventListener('touchstart', e => {
-  if (e.touches.length !== 1) return;
-  touchStartX = e.touches[0].clientX;
-  touchStartY = e.touches[0].clientY;
-}, { passive: true });
+  const onStart = (x, y, target) => {
+    if (document.querySelector('.modal.show') || target.closest('.strip, input, textarea, select, button')) {
+      active = false;
+      return;
+    }
+    sx = x;
+    sy = y;
+    active = true;
+  };
 
-document.addEventListener('touchend', e => {
-  if (!touchStartX || e.changedTouches.length !== 1) return;
-  const dx = e.changedTouches[0].clientX - touchStartX;
-  const dy = e.changedTouches[0].clientY - touchStartY;
-  touchStartX = 0;
-  touchStartY = 0;
+  const onEnd = (x, y) => {
+    if (!active) return;
+    active = false;
+    const dx = x - sx, dy = y - sy;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
 
-  // Ignore vertical scrolls or tiny accidental taps
-  if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+    if ($('#drawer').classList.contains('show')) {
+      if (dx > 45) closeAll();
+      return;
+    }
 
-  // 1. If Settings Drawer is open, swipe right to close it
-  if ($('#drawer').classList.contains('show')) {
-    if (dx > 60) closeAll();
-    return;
-  }
+    if (S.lifecycles.length <= 1) {
+      toast('Add 2+ lifecycles to swipe between cards');
+      return;
+    }
 
-  // 2. Ignore swipe if any modal or horizontal sub-milestone strip is active
-  if (document.querySelector('.modal.show') || e.target.closest('.strip')) return;
-
-  // 3. Swipe Left = Next Lifecycle | Swipe Right = Previous Lifecycle
-  if (S.lifecycles.length > 1) {
-    if (dx < 0) idx = (idx + 1) % S.lifecycles.length;
-    else idx = (idx - 1 + S.lifecycles.length) % S.lifecycles.length;
+    idx = dx < 0 ? (idx + 1) % S.lifecycles.length : (idx - 1 + S.lifecycles.length) % S.lifecycles.length;
     render();
-  }
-}, { passive: true });
+  };
+
+  document.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+  }, { passive: true });
+
+  document.addEventListener('touchend', e => {
+    if (e.changedTouches.length === 1) onEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+  }, { passive: true });
+})();
