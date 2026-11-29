@@ -460,3 +460,39 @@ addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); dc = 0; $('#drop').classList.remove('show'); uploadSS(e.dataTransfer.files[0]); });
 
 load(); paintAvatar(); tick(); setInterval(tick, 30000);
+
+/* ---------- Mobile Touch Swipe Gestures (Lifecycles & Drawer) ---------- */
+let touchStartX = 0, touchStartY = 0;
+
+document.addEventListener('touchstart', e => {
+  if (e.touches.length !== 1) return;
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+}, { passive: true });
+
+document.addEventListener('touchend', e => {
+  if (!touchStartX || e.changedTouches.length !== 1) return;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  touchStartX = 0;
+  touchStartY = 0;
+
+  // Ignore vertical scrolls or tiny accidental taps
+  if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+
+  // 1. If Settings Drawer is open, swipe right to close it
+  if ($('#drawer').classList.contains('show')) {
+    if (dx > 60) closeAll();
+    return;
+  }
+
+  // 2. Ignore swipe if any modal or horizontal sub-milestone strip is active
+  if (document.querySelector('.modal.show') || e.target.closest('.strip')) return;
+
+  // 3. Swipe Left = Next Lifecycle | Swipe Right = Previous Lifecycle
+  if (S.lifecycles.length > 1) {
+    if (dx < 0) idx = (idx + 1) % S.lifecycles.length;
+    else idx = (idx - 1 + S.lifecycles.length) % S.lifecycles.length;
+    render();
+  }
+}, { passive: true });
